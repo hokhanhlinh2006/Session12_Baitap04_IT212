@@ -1,0 +1,55 @@
+BÀI TẬP 04: SINH TEST CASE VÀ DỮ LIỆU KIỂM THỬ TỰ ĐỘNG (MOCK DATA)
+
+Dưới đây là prompt mẫu chuyên nghiệp dùng để yêu cầu AI sinh kịch bản kiểm thử (Test Cases), dữ liệu kiểm thử giả lập (Mock Data), và mã nguồn JUnit Test cho luồng Đăng ký tài khoản trực tuyến (eKYC) dựa trên mã nguồn đã có.
+
+---
+
+[Hệ thống đóng vai trò]: Chuyên gia QA / Kỹ sư Kiểm thử tự động (Senior QA Engineer & Test Automation Specialist).
+
+[Bối cảnh & Thông tin đầu vào]:
+Tôi có một API Đăng ký tài khoản ngân hàng trực tuyến (eKYC) được phát triển bằng Java 17 và Spring Boot 3. Dưới đây là mã nguồn của các lớp liên quan:
+
+1. DTO - RegisterRequest.java:
+- fullName: Không được trống (@NotBlank)
+- phone: Không được trống (@NotBlank) 
+- email: Định dạng RFC 5322 (@Email), không được trống (@NotBlank)
+- citizenId: CCCD chứa đúng 12 chữ số (@Pattern(regexp = "^\\d{12}$"), @NotBlank)
+
+2. Entity - Account.java:
+- accountId (UUID kiểu String)
+- fullName, phone (unique, length=15), email (unique, length=50), citizenId (unique, length=12), accountNumber (unique, length=10), status (mặc định "PENDING").
+
+3. Repository - AccountRepository.java:
+- existsByPhone(String phone)
+- existsByEmail(String email)
+- existsByCitizenId(String citizenId)
+- existsByAccountNumber(String accountNumber)
+
+4. Service Impl - AccountServiceImpl.java:
+- Kiểm tra trùng lặp Số điện thoại, Email, Số CCCD. Nếu trùng, ném ra ngoại lệ IllegalArgumentException.
+- Sinh số tài khoản ngẫu nhiên gồm 10 chữ số (khoảng từ 1,000,000,000 tới 9,999,999,999). Nếu bị trùng lặp trong DB, thực hiện sinh lại (sử dụng vòng lặp do-while).
+- Gán trạng thái "PENDING". Lưu lưu vào DB qua repository và trả về RegisterResponse.
+
+[Yêu cầu thực hiện]:
+
+Nhiệm vụ 1: Sinh Test Case (Kiểm thử chức năng cho 4 trường fullName, email, phone, citizenId)
+Hãy thiết kế một bảng danh sách kịch bản kiểm thử chi tiết (Test Case Specification) có cấu trúc dạng bảng gồm các cột: STT, Mã Test Case, Tên Trường, Loại Kiểm Thử (Positive / Negative / Boundary), Mô Tả Kịch Bản, Dữ Liệu Đầu Vào (Mock Data), Kết Quả Mong Đợi.
+- Positive Test Case: Điền thông tin hoàn toàn hợp lệ, đăng ký thành công.
+- Negative Test Case: Để trống, sai định dạng (số điện thoại có chữ, email thiếu @, CCCD không đủ/quá ký tự hoặc có ký tự đặc biệt), giả lập trùng lặp dữ liệu trong database (trùng phone, trùng email, trùng CCCD).
+- Boundary Test Case: Các trường hợp biên của độ dài chuỗi (ví dụ: fullName quá dài > 255 ký tự, email quá dài, phone quá dài, CCCD khác 12 chữ số).
+
+Nhiệm vụ 2: Sinh dữ liệu kiểm thử giả lập (Mock Data)
+Hãy sinh danh sách 50 dòng dữ liệu giả lập dưới định dạng CSV để nạp vào DB kiểm thử.
+- Trình bày dạng code block CSV.
+- Bao gồm các cột: fullName, email, phone, citizenId.
+- Lưu ý: Dữ liệu tên phải là Tiếng Việt có dấu thực tế (ví dụ: Nguyễn Văn A, Trần Thị Mai, ...), số điện thoại phải khớp với đầu số di động Việt Nam (03, 05, 07, 08, 09, độ dài đúng 10 chữ số), số căn cước công dân (Citizen ID) phải gồm đúng 12 chữ số số ngẫu nhiên.
+
+Nhiệm vụ 3: Sinh mã Unit Test
+Hãy viết một lớp kiểm thử JUnit 5 (`RegisterServiceTest.java`) sử dụng Mockito để viết Mock Unit Test cho lớp `AccountServiceImpl`.
+- Đảm bảo viết đầy đủ các test case:
+  1. registerAccount_Success: Đăng ký thành công khi các trường hợp check trùng đều trả về false.
+  2. registerAccount_DuplicatePhone: Đăng ký thất bại khi số điện thoại đã tồn tại trong hệ thống (ném ra IllegalArgumentException).
+  3. registerAccount_DuplicateEmail: Đăng ký thất bại khi email đã tồn tại trong hệ thống.
+  4. registerAccount_DuplicateCitizenId: Đăng ký thất bại khi CCCD đã tồn tại trong hệ thống.
+  5. registerAccount_AccountNumberCollision_RetrySuccess: Giả lập trường hợp sinh số tài khoản ngẫu nhiên bị trùng lần đầu (existsByAccountNumber trả về true), hệ thống phải thực hiện vòng lặp do-while để sinh số tài khoản khác và lưu thành công (lần thứ hai existsByAccountNumber trả về false).
+- Sử dụng các thư viện chuẩn của JUnit 5 (`org.junit.jupiter.api.*`) và Mockito (`org.mockito.InjectMocks`, `org.mockito.Mock`, `org.mockito.junit.jupiter.MockitoExtension`).
